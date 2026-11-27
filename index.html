@@ -39,6 +39,33 @@
     label{display:block;color:#bbb;font-size:12px;margin:15px 0 7px}input{width:100%;padding:13px;border:1px solid #363636;border-radius:8px;background:#090909;color:#fff;outline:none}input:focus{border-color:#888}
     .save{width:100%;margin-top:20px}.note{font-size:11px;color:#888;line-height:1.5;margin-top:14px}.status{color:#aaa;font-size:12px;margin-top:12px;min-height:18px}
     @media(max-width:760px){.hero{grid-template-columns:1fr;gap:35px;padding:58px 0}.visual{min-height:310px}.bag{height:130px}.bag-icon{width:112px;height:112px;font-size:52px}.trust{gap:18px}.steps{grid-template-columns:1fr}.section{padding:65px 0}h1{letter-spacing:-2px}.nav small{display:none}}
+  #joinButton {
+  background: #ffffff;
+  color: #090909;
+  animation: pulsoBranco 1.8s ease-in-out infinite;
+}
+
+@keyframes pulsoBranco {
+  0%, 100% {
+    transform: scale(1);
+    box-shadow: 0 0 8px #ffffff60,
+                0 0 16px #ffffff30;
+  }
+
+  50% {
+    transform: scale(1.06);
+    box-shadow: 0 0 18px #ffffffcc,
+                0 0 36px #ffffff80,
+                0 0 48px #ffffff30;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #joinButton {
+    animation: none;
+    box-shadow: 0 0 16px #ffffff80;
+  }
+}
   </style>
   <!-- O Pixel da Meta será carregado dinamicamente quando um ID for salvo no painel. -->
 </head>
