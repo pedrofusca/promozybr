@@ -3,6 +3,10 @@
 
 
 
+
+
+
+
 <!doctype html>
 <html lang="pt-BR">
 <head>
@@ -222,7 +226,7 @@
 </section>
 
     <div class="status" id="status"></div>
-    <p class="note">Protótipo: estas configurações ficam salvas somente neste navegador. Antes de publicar, o painel deve ser protegido com login e as configurações devem ficar em um servidor. O Pixel só deve ser ativado após configurar o aviso/consentimento de cookies aplicável ao seu público.</p>
+    <p class="note">As configurações são gerenciadas pelo painel administrativo PROMOZYBR. O Pixel só deve ser ativado após configurar o aviso/consentimento de cookies aplicável ao seu público.</p>
   </div>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
@@ -243,42 +247,29 @@ supabaseClient.rpc('register_site_visit')
   });
 
   const $ = id => document.getElementById(id);
-  const STORAGE_KEY = 'promozybr_site_settings_v1';
-  const DEFAULT_WHATSAPP = 'https://chat.whatsapp.com/IC8M06CcaeU4uCbCstQypv';
   let pixelLoaded = '';
     
-const META_PIXEL_ID = '1813167259790889';
+
  
 async function loadSettings() {
-  const { data, error } = await supabaseClient
-    .from('site_settings')
-    .select('whatsapp, pixel_id')
-    .eq('id', 1)
-    .maybeSingle();
-
-  if (error) {
-    console.error('Erro ao carregar configurações:', error);
-    return;
+  try {
+    const { data, error } = await supabaseClient
+      .from('marketing_config')
+      .select('link_grupo, pixel_id')
+      .eq('id', 1).single();
+    if (error) throw error;
+    const link = String(data.link_grupo || '').trim();
+    const valid = /^https:\/\/chat\.whatsapp\.com\/[A-Za-z0-9_-]+\/?$/.test(link);
+    for (const id of ['joinButton', 'joinButtonFinal']) {
+      $(id).href = valid ? link : '#';
+      $(id).setAttribute('aria-disabled', String(!valid));
+    }
+    $('waLink').value = valid ? link : '';
+    $('pixelId').value = String(data.pixel_id || '');
+    if (/^\d+$/.test($('pixelId').value)) loadMetaPixel($('pixelId').value);
+  } catch (error) {
+    console.error('Erro ao carregar marketing_config:', error);
   }
-
-  const cfg = {
-    whatsapp: data?.whatsapp || DEFAULT_WHATSAPP,
-    pixelId: data?.pixel_id || ''
-  };
-
-  $('waLink').value = cfg.whatsapp;
-  $('pixelId').value = cfg.pixelId;
-  $('joinButton').href = cfg.whatsapp || '#';
-  $('joinButtonFinal').href = cfg.whatsapp || '#';
-  $('joinButtonFinal').setAttribute('aria-disabled', cfg.whatsapp ? 'false' : 'true');
-  $('joinButton').setAttribute(
-    'aria-disabled',
-    cfg.whatsapp ? 'false' : 'true'
-  );
-
- 
-loadMetaPixel(META_PIXEL_ID);
-  
 }
 
   function loadMetaPixel(id){
@@ -355,10 +346,7 @@ if (error) {
 }
 
     ['joinButton', 'joinButtonFinal'].forEach(id => $(id).addEventListener('click', e => {
-    if (e.currentTarget.getAttribute('href') === '#') { e.preventDefault(); return; }
-    const cfg = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
-    if (!cfg.whatsapp) cfg.whatsapp = DEFAULT_WHATSAPP;
-    if (!cfg.whatsapp) { e.preventDefault(); alert('O link do grupo ainda não foi configurado.'); return; }
+    if (e.currentTarget.getAttribute('href') === '#') { e.preventDefault(); alert('Link do grupo temporariamente indisponível. Tente novamente.'); return; }
     if (typeof fbq === 'function') {
   fbq('trackCustom', 'WhatsAppGroupClick');
 }
@@ -439,58 +427,11 @@ await loadClickStats();
     $('closeAdmin').onclick = () => $('adminModal').classList.remove('open');
   $('adminModal').addEventListener('click', e => { if(e.target === $('adminModal')) $('adminModal').classList.remove('open'); });
  
-$('saveSettings').onclick = async () => {
-  const whatsapp = $('waLink').value.trim();
-  const pixelId = $('pixelId').value.trim();
-
-  if (whatsapp && !/^https:\/\/chat\.whatsapp\.com\/[A-Za-z0-9]+\/?$/.test(whatsapp)) {
-    $('status').textContent = 'Informe um link válido do WhatsApp.';
-    return;
-  }
-
-  if (pixelId && !/^\d+$/.test(pixelId)) {
-    $('status').textContent = 'O ID do Pixel deve conter apenas números.';
-    return;
-  }
-
-  const { data: { user }, error: authError } =
-    await supabaseClient.auth.getUser();
-
-  if (authError || !user) {
-    $('status').textContent = 'Faça login como administrador.';
-    return;
-  }
-
-  const { data: admin, error: adminError } = await supabaseClient
-    .from('admin_users')
-    .select('user_id')
-    .eq('user_id', user.id)
-    .maybeSingle();
-
-  if (adminError || !admin) {
-    $('status').textContent = 'Acesso negado.';
-    return;
-  }
-
-  const { error } = await supabaseClient
-    .from('site_settings')
-    .update({
-      whatsapp: whatsapp,
-      pixel_id: pixelId || null
-    })
-    .eq('id', 1);
-
-  if (error) {
-    $('status').textContent = 'Erro ao salvar: ' + error.message;
-    return;
-  }
-
-  $('status').textContent = 'Configurações salvas com sucesso!';
-  await loadSettings();
+$('saveSettings').onclick = () => {
+  $('status').textContent = 'Altere as configurações pelo painel administrativo PROMOZYBR.';
 };
 
   $('year').textContent = new Date().getFullYear();
-    loadMetaPixel(META_PIXEL_ID);
     loadSettings();
 </script>
 </body>
